@@ -1,0 +1,37 @@
+#cloud-config
+
+# Build VM for ISF (Intermediate Symbol Format) generation via dwarf2json.
+# Lifecycle: ephemeral — create, build artifacts, collect, destroy.
+# The Python orchestrator (future milestone) manages the full lifecycle:
+#   check ISF cache → if missing: start VM → fetch dbgsym → run dwarf2json → collect → shutdown.
+#
+# What is installed here: the build toolchain only.
+# What is NOT installed here: linux debug symbols (.ddeb packages).
+#   Those are kernel-version-specific and fetched at experiment time
+#   from ddebs.ubuntu.com by the orchestrator.
+
+users:
+  - name: labuser
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDlWdCCwnaTPvbOirMa5/6jPGIzhLXMg89qc4GSuapNI forensics-lab   # paste contents of ~/.ssh/id_ed25519.pub
+    
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - build-essential
+  - git
+  - golang-go
+
+# dwarf2json is compiled from source after first boot:
+#   git clone https://github.com/volatilityfoundation/dwarf2json
+#   cd dwarf2json && go build
+# runcmd:
+#   - systemctl mask systemd-networkd-wait-online.service
